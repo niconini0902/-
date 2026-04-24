@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>倪可更好學習記：雙模式互動教材</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap');
+        
+        :root {
+            /* 根據插畫提取的專屬色彩 */
+            --nico-bg: #FDF8F5;       /* 溫暖奶茶底色 */
+            --nico-text: #5D4B46;     /* 柔和的深褐色 (插畫線條色) */
+            --nico-pink: #F4A8B6;     /* 腮紅粉色 */
+            --nico-pink-light: #FDE8EC; 
+            --nico-yellow: #E3C28D;   /* 星星的暖黃色 */
+        }
+
+        body {
+            font-family: 'Noto Serif TC', serif;
+            background-color: var(--nico-bg);
+            color: var(--nico-text);
+            /* 加上淡淡的圓點背景增加可愛感 */
+            background-image: radial-gradient(var(--nico-pink-light) 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        /* 柔和的卡片風格 */
+        .nico-card {
+            background: #ffffff;
+            border: 2px solid var(--nico-pink-light);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px -5px rgba(244, 168, 182, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .nico-card:hover {
+            border-color: var(--nico-pink);
+            transform: translateY(-2px);
+        }
+
+        /* 答案遮罩設計 */
+        .answer-box {
+            position: relative;
+            min-width: 90px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .answer-box.hidden-ans {
+            color: transparent;
+            background-color: var(--nico-pink-light);
+            border: 2px dashed var(--nico-pink);
+            border-radius: 12px;
+            padding: 4px 12px;
+        }
+
+        .answer-box.shown-ans {
+            color: var(--nico-text);
+            background-color: #fff;
+            border: 2px solid var(--nico-yellow);
+            border-radius: 12px;
+            padding: 4px 12px;
+            font-weight: bold;
+            transform: scale(1.05);
+        }
+
+        /* 標籤與模式按鈕 */
+        .tab-btn {
+            background-color: #fff;
+            color: var(--nico-text);
+            border: 2px solid transparent;
+        }
+        
+        .tab-btn-active {
+            background-color: var(--nico-pink-light);
+            color: var(--nico-text);
+            border: 2px solid var(--nico-pink);
+            font-weight: bold;
+        }
+
+        .mode-btn {
+            transition: all 0.3s;
+        }
+        .mode-btn-active {
+            background-color: var(--nico-pink);
+            color: white;
+            box-shadow: 0 4px 10px rgba(244, 168, 182, 0.4);
+        }
+        .mode-btn-inactive {
+            background-color: transparent;
+            color: var(--nico-text);
+        }
+        .mode-btn-inactive:hover {
+            background-color: var(--nico-pink-light);
+        }
+
+        /* 彈出視窗遮罩 */
+        .modal-overlay {
+            background-color: rgba(93, 75, 70, 0.6);
+            backdrop-filter: blur(5px);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <div id="app" class="max-w-4xl mx-auto px-4 pt-6">
+        
+        <!-- Header：品牌與迎賓區 -->
+        <div class="nico-card p-6 md:p-8 mb-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-visible">
+            <div class="flex items-center gap-6 z-10 w-full">
+                <!-- 迎賓插畫：放大圖片容器尺寸 -->
+                <div class="w-48 h-48 md:w-72 md:h-72 shrink-0 flex items-center justify-center">
+                    <img src="./IMG_8702.JPG" alt="倪可老師" class="w-full h-full object-contain" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'><rect fill=\'%23FDE8EC\' width=\'100\' height=\'100\'/><text fill=\'%23F4A8B6\' font-size=\'14\' font-family=\'sans-serif\' x=\'50\' y=\'50\' text-anchor=\'middle\'>圖片遺失</text></svg>'">
+                </div>
+                <div>
+                    <!-- 放大標題字體 -->
+                    <h1 class="text-4xl md:text-6xl font-bold tracking-wide" style="color: var(--nico-text)">倪可更好學習記</h1>
+                    <p class="mt-2 text-sm md:text-base font-medium flex items-center gap-2" style="color: #8c7a75">
+                        <span id="header-badge" class="px-2 py-1 rounded-md text-xs" style="background: var(--nico-pink-light); color: var(--nico-text)">階段一：熱身</span>
+                        應用文雙效演練系統
+                    </p>
+                </div>
+            </div>
+            
+            <button onclick="resetAnswers()" class="shrink-0 w-full md:w-auto bg-white border-2 px-6 py-3 rounded-xl font-bold transition-all shadow-sm hover:shadow-md active:scale-95 flex justify-center items-center gap-2" style="border-color: var(--nico-yellow); color: var(--nico-text)">
+                ✨ 重新測驗
+            </button>
+        </div>
+
+        <!-- 雙模式切換器 -->
+        <div class="flex justify-center mb-8 px-2">
+            <div class="bg-white p-1 rounded-full border-2 flex w-full md:w-auto shadow-sm" style="border-color: var(--nico-pink-light)">
+                <button id="btn-mode-reverse" onclick="setMode('reverse')" class="mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-active">
+                    🔍 階段一：看關鍵字
+                </button>
+                <button id="btn-mode-normal" onclick="setMode('normal')" class="mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-inactive">
+                    📝 階段二：看題辭
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div id="tabs" class="flex overflow-x-auto mb-8 no-scrollbar gap-3 pb-2 px-2">
+            <!-- Tabs injected here -->
+        </div>
+
+        <!-- Quiz List -->
+        <div id="quiz-list" class="space-y-5 px-2">
+            <!-- Questions injected here -->
+        </div>
+    </div>
+
+    <!-- Note Modal (字體絕對置中、尺寸統一，圖片設定為 2 倍高) -->
+    <div id="note-modal" class="fixed inset-0 modal-overlay hidden z-50 flex items-center justify-center p-6 cursor-pointer" onclick="closeModal()">
+        <div class="bg-white rounded-[32px] p-8 md:p-12 max-w-2xl w-full shadow-2xl cursor-default relative border-4" style="border-color: var(--nico-pink-light)" onclick="event.stopPropagation()">
+            
+            <!-- 標題區：插入燈泡圖，並使用 h-[2em] w-[2em] 強制其為旁邊字體的 2 倍大 -->
+            <div class="text-center mb-6 border-b-2 pb-6" style="border-color: var(--nico-pink-light)">
+                <div class="font-bold tracking-widest text-xl md:text-2xl flex justify-center items-center gap-2" style="color: var(--nico-pink)">
+                    倪可老師
+                    <!-- 燈泡圖：IMG_8709.JPG (利用 em 單位達到精準 2 倍縮放) -->
+                    <img src="./IMG_8709.JPG" class="h-[2em] w-[2em] object-contain" alt="燈泡" onerror="this.style.display='none'">
+                    解析
+                </div>
+            </div>
+            
+            <!-- 動態生成的類別關鍵字標籤：字體放大至 text-xl md:text-2xl，絕對置中 -->
+            <div class="text-center mt-4">
+                <span id="modal-category-tag" class="inline-block px-6 py-2 rounded-full text-xl md:text-2xl font-bold shadow-sm" style="background-color: var(--nico-yellow); color: var(--nico-text)">
+                    <!-- 標籤內容會透過 JS 動態注入 -->
+                </span>
+            </div>
+
+            <!-- 中間關鍵字文字：保持 text-xl md:text-2xl -->
+            <p id="modal-text" class="text-xl md:text-2xl leading-relaxed text-center font-bold mt-8" style="color: var(--nico-text)"></p>
+            
+            <div class="mt-10 flex justify-center">
+                <button onclick="closeModal()" class="px-8 py-3 rounded-full font-bold shadow-sm transition hover:scale-105 text-lg" style="background-color: var(--nico-pink-light); color: var(--nico-text)">
+                    我知道了！
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // 一、行業對聯
+            { category: "🪧 行業對聯", question: "雖然毫末生意；卻是頂上功夫。", answer: "理髮店", note: "關鍵字：毫末、頂上。毫末指毛髮喔！" },
+            { category: "🪧 行業對聯", question: "大塊文章百城富有；名山事業千古長留。", answer: "書店", note: "關鍵字：百城、名山、文章。形容藏書豐富及著作權威。" },
+            { category: "🪧 行業對聯", question: "杏林春意暖；橘井活人多。", answer: "醫院", note: "關鍵字：杏林、橘井。這兩個都是古代名醫的典故呢！" },
+            { category: "🪧 行業對聯", question: "四野飛來千樹綠；一身常帶百花香。", answer: "花店", note: "關鍵字：百花香、吐豔。很直觀吧！" },
+            { category: "🪧 行業對聯", question: "今日遍栽桃李樹；他年盡做棟梁材。", answer: "學校", note: "關鍵字：桃李、棟梁。老師培育英才的最佳寫照。" },
+            { category: "🪧 行業對聯", question: "經濟流通利人利己；財源周轉富國富家。", answer: "銀行", note: "關鍵字：經濟、財源、周轉。" },
+            { category: "🪧 行業對聯", question: "醫有祕方使萬民增壽；藥無凡草教百病回春。", answer: "中藥房", note: "關鍵字：丹丸、百病、靈丹妙藥。" },
+            { category: "🪧 行業對聯", question: "行旅莫言身是寄；主人能使客如歸。", answer: "飯店/旅館", note: "關鍵字：客如歸、行旅、萍水。" },
+            { category: "🪧 行業對聯", question: "刻刻催人資警省；聲聲勸爾惜光陰。", answer: "鐘錶店", note: "關鍵字：時辰、光陰、星斗、計時。" },
+            { category: "🪧 行業對聯", question: "六書傳四海；一刻值千金。", answer: "刻印店", note: "關鍵字：六書、一刻。「一刻」是雙關語，既指時間也指刻印喔！" },
+            { category: "🪧 行業對聯", question: "察及秋毫如照燭；看來老眼不生花。", answer: "眼鏡店", note: "關鍵字：老眼、照燭、秋毫。" },
+            { category: "🪧 行業對聯", question: "還我廬山真面目；愛他秋水舊丰神。", answer: "照相館", note: "關鍵字：真面目、留影、丰神、鏡。" },
+
+            // 二、誕育題辭
+            { category: "👶 誕育題辭", question: "熊夢徵祥 / 天賜麟兒 / 弄璋之喜", answer: "祝生男", note: "關鍵字：璋、熊、麟。古人會給男嬰玩玉璋。" },
+            { category: "👶 誕育題辭", question: "弄瓦徵祥 / 明珠入掌 / 彩鳳新雛", answer: "祝生女", note: "關鍵字：瓦、珠、鳳、嫦娥。" },
+            { category: "👶 誕育題辭", question: "雙株競秀 / 珠璧聯輝 / 棠棣聯輝", answer: "祝雙生", note: "關鍵字：雙、聯、壁、棠棣、花萼。" },
+            { category: "👶 誕育題辭", question: "繩其祖武 / 慶衍龍孫 / 樂享含飴", answer: "祝生孫", note: "關鍵字：繩其祖武（效法祖先）、樂享含飴。" },
+
+            // 三、祝壽題辭
+            { category: "🎂 祝壽題辭", question: "椿庭長青 / 南極騰輝 / 壽比南山", answer: "男壽", note: "關鍵字：椿、南極、南山、松柏。" },
+            { category: "🎂 祝壽題辭", question: "北堂萱茂 / 春滿瑤池 / 慈竹長春", answer: "女壽", note: "關鍵字：萱、瑤池、慈竹、寶婺。" },
+            { category: "🎂 祝壽題辭", question: "椿萱並茂 / 雙星朗照 / 極婺聯輝", answer: "雙壽", note: "關鍵字：椿萱（父母）、雙星、極婺。" },
+
+            // 四、婚嫁題辭
+            { category: "💍 婚嫁題辭", question: "文定之喜 / 緣訂三生", answer: "訂婚", note: "關鍵字：文定、三生。" },
+            { category: "💍 婚嫁題辭", question: "琴瑟和鳴 / 鳳凰于飛 / 珠聯璧合", answer: "結婚", note: "關鍵字：琴瑟、鳳凰、並蒂。" },
+            { category: "💍 婚嫁題辭", question: "之子于歸 / 妙選東床 / 跨鳳乘龍", answer: "嫁女", note: "關鍵字：于歸（女子出嫁）、東床（女婿）。" },
+
+            // 五、哀輓題辭
+            { category: "🕯️ 哀輓題辭", question: "泰山其頹 / 哲人其萎 / 壽終正寢", answer: "男喪", note: "關鍵字：泰山、北斗、哲人、正寢。" },
+            { category: "🕯️ 哀輓題辭", question: "駕返瑤池 / 彤管流芳 / 壽終內寢", answer: "女喪", note: "關鍵字：瑤池、彤管、母儀、內寢。" },
+            { category: "🕯️ 哀輓題辭", question: "桃李興悲 / 風冷杏壇 / 師表千古", answer: "師長喪", note: "關鍵字：桃李、杏壇、師表、立雪。" },
+            { category: "🕯️ 哀輓題辭", question: "痛失知音 / 響絕牙琴 / 人琴俱亡", answer: "友人喪", note: "關鍵字：牙琴、知音、舊雨、金蘭。" },
+            { category: "🕯️ 哀輓題辭", question: "甘棠遺愛 / 造福桑梓 / 為民喉舌", answer: "政界喪", note: "關鍵字：甘棠、桑梓、喉舌。" },
+
+            // 六、居室與商號
+            { category: "🛖 居室商號", question: "美輪美奐 / 堂構更新 / 鳳棲高梧", answer: "新居落成", note: "關鍵字：美輪美奐、堂構、新構。" },
+            { category: "🛖 居室商號", question: "良禽擇木 / 出谷遷喬 / 里仁為美", answer: "遷居", note: "關鍵字：擇木、遷喬、里仁。" },
+            { category: "🛖 居室商號", question: "業紹陶朱 / 駿業宏開 / 大展鴻圖", answer: "商號開張", note: "關鍵字：陶朱、宏開、雲集。" },
+            { category: "🛖 居室商號", question: "開物成務 / 百工居肆 / 輸巧發明", answer: "工廠開張", note: "關鍵字：開物成務、居肆（工廠商店集散處）。" },
+
+            // 七、比賽優勝
+            { category: "🏆 比賽優勝", question: "妙筆生花 / 字字珠璣 / 斐然成章", answer: "作文", note: "關鍵字：妙筆、珠璣、斐然、紙貴。" },
+            { category: "🏆 比賽優勝", question: "鐵畫銀鉤 / 龍飛鳳舞 / 入木三分", answer: "書法", note: "關鍵字：鐵畫銀鉤、龍飛鳳舞、入木三分。" },
+            { category: "🏆 比賽優勝", question: "口若懸河 / 舌粲蓮花 / 音正詞圓", answer: "演講", note: "關鍵字：懸河、蓮花、辯。" },
+            { category: "🏆 比賽優勝", question: "繞梁三日 / 新鶯出谷 / 天籟之音", answer: "歌唱音樂", note: "關鍵字：繞梁、三日、出谷、天籟。" },
+            { category: "🏆 比賽優勝", question: "龍騰虎躍 / 積健為雄 / 身手矯健", answer: "體育", note: "關鍵字：龍騰虎躍、矯健、強國。" },
+
+            // 八、書信柬帖
+            { category: "✉️ 書信柬帖", question: "寫信給【祖父母/父母】的啟封詞？", answer: "鈞啟", note: "絕對不能用「敬啟」。提稱語用：膝下、膝前。" },
+            { category: "✉️ 書信柬帖", question: "寫信給【師長】的啟封詞？", answer: "道啟", note: "提稱語用：函丈、道鑒。自稱：學生、受業。" },
+            { category: "✉️ 書信柬帖", question: "寫信給【平輩】的啟封詞？", answer: "台啟 / 大啟", note: "提稱語用：台鑒、惠鑒。自稱：愚、弟、妹。" }
+        ];
+
+        let currentCategory = quizData[0].category;
+        // 系統狀態變數，預設進入「反向熱身模式」
+        let currentMode = 'reverse'; 
+
+        function init() {
+            const categories = [...new Set(quizData.map(d => d.category))];
+            renderTabs(categories);
+            setMode('reverse'); // 初始化設定模式
+        }
+
+        // 模式切換核心邏輯
+        function setMode(mode) {
+            currentMode = mode;
+            
+            // UI 按鈕樣式更新
+            const btnReverse = document.getElementById('btn-mode-reverse');
+            const btnNormal = document.getElementById('btn-mode-normal');
+            const headerBadge = document.getElementById('header-badge');
+            
+            if(mode === 'reverse') {
+                btnReverse.className = "mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-active";
+                btnNormal.className = "mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-inactive";
+                headerBadge.innerText = "階段一：熱身";
+            } else {
+                btnNormal.className = "mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-active";
+                btnReverse.className = "mode-btn flex-1 md:w-48 py-2.5 rounded-full font-bold text-sm md:text-base mode-btn-inactive";
+                headerBadge.innerText = "階段二：實戰";
+            }
+            
+            resetAnswers();
+            renderQuiz();
+        }
+
+        function renderTabs(categories) {
+            const tabContainer = document.getElementById('tabs');
+            tabContainer.innerHTML = categories.map(cat => `
+                <button onclick="setCategory('${cat}')" class="px-6 py-3 whitespace-nowrap rounded-2xl transition-all text-sm md:text-base ${currentCategory === cat ? 'tab-btn-active shadow-md' : 'tab-btn hover:bg-gray-50'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            const categories = [...new Set(quizData.map(d => d.category))];
+            renderTabs(categories);
+            resetAnswers();
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const listContainer = document.getElementById('quiz-list');
+            const items = quizData.filter(d => d.category === currentCategory);
+            
+            listContainer.innerHTML = items.map((item, idx) => {
+                
+                // 根據當前模式決定要顯示什麼文字
+                let displayText = item.question;
+                
+                if(currentMode === 'reverse') {
+                    // 利用正規表達式自動抓取「關鍵字：」後面的字眼
+                    const keywordMatch = item.note.match(/關鍵字：(.*?)(。|$)/);
+                    if(keywordMatch && keywordMatch[1]) {
+                        displayText = `<span class="text-[var(--nico-pink)] mr-1">［關鍵字］</span>${keywordMatch[1]}`;
+                    } else {
+                        // 若無關鍵字（如書信類），則退回顯示原本的問題
+                        displayText = item.question;
+                    }
+                }
+
+                return `
+                <div class="nico-card p-5 md:p-6 flex flex-col md:flex-row items-start md:items-center justify-between group gap-4 relative">
+                    <div class="flex items-start gap-4 flex-1 w-full">
+                        <span class="mt-1 w-8 h-8 flex items-center justify-center rounded-full font-bold text-sm shrink-0" style="background: var(--nico-pink-light); color: var(--nico-pink)">
+                            ${idx + 1}
+                        </span>
+                        <div class="flex flex-col gap-2 w-full">
+                            <div class="flex items-center gap-3 flex-wrap relative mt-1">
+                                <span class="answer-box hidden-ans text-lg" onclick="toggleAnswer(this)">
+                                    ${item.answer}
+                                </span>
+                                
+                                <span class="text-lg md:text-xl font-medium leading-relaxed" style="color: var(--nico-text)">
+                                    ${displayText}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="openNote('${item.answer}', '${item.note.replace(/'/g, "\\'")}')" class="w-full md:w-auto shrink-0 flex items-center justify-center px-5 py-2.5 rounded-xl transition text-sm font-bold shadow-sm hover:scale-105" style="background-color: #fff; border: 2px solid var(--nico-pink-light); color: var(--nico-text)">
+                        💡 看解析
+                    </button>
+                </div>
+                `
+            }).join('');
+        }
+
+        function toggleAnswer(el) {
+            el.classList.remove('hidden-ans');
+            el.classList.add('shown-ans');
+        }
+
+        function resetAnswers() {
+            const boxes = document.querySelectorAll('.answer-box');
+            boxes.forEach(b => {
+                b.classList.remove('shown-ans');
+                b.classList.add('hidden-ans');
+            });
+        }
+
+        function openNote(category, text) {
+            document.getElementById('modal-category-tag').innerText = `📌 【${category}】關鍵字`;
+            document.getElementById('modal-text').innerText = text;
+            document.getElementById('note-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('note-modal').classList.add('hidden');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
